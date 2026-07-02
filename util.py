@@ -1,5 +1,6 @@
 WIDTH = 1280
 HEIGHT = 720
+import math as m
 
 def sign(x):
     if (x < 0):
@@ -26,3 +27,10 @@ def cnvt_m_in(meters: float) -> float:
 
 def cnvt_pos_m_in(p: tuple[float, float]) -> tuple[float, float]:
     return (cnvt_m_in(p[0]), cnvt_m_in(p[1]))
+
+def len(p: tuple[float, float]) -> float:
+    return m.sqrt(p[0] ** 2 + p[1] ** 2)
+
+def norm(p: tuple[float, float]) -> tuple[float, float]:
+    l = len(p)
+    return (p[0] / l, p[1] / l)

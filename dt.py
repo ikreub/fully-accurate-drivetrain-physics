@@ -6,6 +6,9 @@ R = 4.8
 KT = 0.175
 DT = 1 / 6000
 
+File = open('data.txt', 'w')
+
+Debug = True
 
 class dt:
     def __init__(self, 
@@ -63,15 +66,27 @@ class dt:
         self.fmi = mass * (dt_width ** 2 + dt_legnth ** 2) / 12
 
         self.screen = screen
+
+        self.left_slip = False
+        self.right_slip = False
         # if(traction):
         #     self.Friction = 0.9
         # else:
         #     self.Friction = .154
          
-    def Apply_voltages(self, V_left: float, V_right: float):
+    def Apply_voltages(self, V_left: float, V_right: float):      
+        if(Debug):
+            File.write(f'Start with inputs: ({V_left}, {V_right})\n')
+                
+        if(Debug):
+            File.write(f'RPM per side: ({self.rpm[0]:.04f}, {self.rpm[1]:.04f})\n')
+            
+
         Bemfl = 11 * self.rpm[0] / 600
         Bemfr = 11 * self.rpm[1] / 600
-        # print(f'bemf: {Bemfl}')
+        # print(f'bemf: {Bemfl}')        
+        if(Debug):
+            File.write(f'Back EMF: ({Bemfl:.04f}, {Bemfr:.04f})\n')
 
         # print('\n Start')
 
@@ -82,56 +97,217 @@ class dt:
         Fl = Tfl / self.rpw
         Fr = Tfr / self.rpw
 
+                
+        if(Debug):
+            File.write(f'force per side: ({Fl:.04f}, {Fr:.04f})\n')
+
+        
+        if(Debug):
+            File.write(f'force needed to slip: {self.friction[0] * 9.81 * self.M / 2:.04f}\n')
+            
+
         # print(f'force: {Fl}')
         if(abs(Fr) > self.friction[0] * 9.81 * self.M / 2):
-            #print('right slip')
-            right_slip = True
+            
+                    
+            if(Debug):
+                File.write(f'right side slipping (Force greater than: {self.friction[0] * 9.81 * self.M / 2:.04f})\n')
+
+            self.right_slip = True
             Fr = .65 * util.sign(Fr) * self.friction[0] * 9.81 * self.M / 2
+
+            if(Debug):
+                File.write(f'New right force: {Fr:.04f}\n')
             Ctr = Fr * self.rpw
             Tr = Tfr - Ctr
+            
+            if(Debug):
+                File.write(f'Final torque on slipping wheels vs OG torque: {Tr:.04f}, {Tfr:.04f}\n')
+
             Aa = Tr * self.mrpm * DT / (self.mi * m.pi * 20)
             self.rpm = (self.rpm[0], self.rpm[1] + Aa)
+            
+            Fr = 0 # might be a problem in the future
+        elif (self.right_slip):
+            if(m.pi * self.rpw * self.rpm[0] / 30 <=self.right_speed):
+                if(Debug):
+                    File.write(f'right side slipping (Force greater than: {self.friction[0] * 9.81 * self.M / 2:.04f})\n')
+
+                self.right_slip = True
+                Fr = .65 * util.sign(Fr) * self.friction[0] * 9.81 * self.M / 2
+
+                if(Debug):
+                    File.write(f'New right force: {Fr:.04f}\n')
+                Ctr = Fr * self.rpw
+                Tr = Tfr - Ctr
+                
+                if(Debug):
+                    File.write(f'Final torque on slipping wheels vs OG torque: {Tr:.04f}, {Tfr:.04f}\n')
+
+                Aa = Tr * self.mrpm * DT / (self.mi * m.pi * 20)
+                self.rpm = (self.rpm[0], self.rpm[1] + Aa)
+                
+                Fr = 0 # might be a problem in the future 
+            else:
+                self.right_slip = False
+                if(Debug):
+                    File.write('Filler\nFiller\nFiller\n') 
         else:
-            right_slip = False
+            self.right_slip = False
+            if(Debug):
+                File.write('Filler\nFiller\nFiller\n')
             # self.right_speed = self.right_speed + Fr * DT / self.M
             # self.rpm = (self.rpm[0], 60 * self.right_speed / (m.pi * self.rpw))
         if(abs(Fl) > self.friction[0] * 9.81 * self.M / 2):
-            # print('left slip')
-            left_slip = True
+            
+            if(Debug):
+                File.write(f'left side slipping (force greater than: {self.friction[0] * 9.81 * self.M / 2:.04f})\n')
+
+            self.left_slip = True
             Fl = .65 * util.sign(Fl) * self.friction[0] * 9.81 * self.M / 2
+            
+            if(Debug):
+                File.write(f'new left force: {Fl:.04f}\n')
+
             Ctl = Fl * self.rpw
             Tl = Tfl - Ctl
-            # print(f'Og torque: {Tfl}')
-            # print(f'new torque: {Tl}')
+            
+            if(Debug):
+                File.write(f'torque on wheel vs OG torque: {Tl:.04f}, {Tfl:.04f}\n')
+
             Aa = Tl * self.mrpm * DT / (self.mi * m.pi * 20)
             self.rpm = (self.rpm[0] + Aa, self.rpm[1])
             # print(f'rpm: {self.rpm[0]}')
+            Fl = 0 # might be a problem in the future
+        elif (self.left_slip):
+            if(m.pi * self.rpw * self.rpm[1] / 30 <= self.left_speed):
+                if(Debug):
+                    File.write(f'left side slipping (Force greater than: {self.friction[0] * 9.81 * self.M / 2:.04f})\n')
+
+                self.left_slip = True
+                Fl = .65 * util.sign(Fl) * self.friction[0] * 9.81 * self.M / 2
+
+                if(Debug):
+                    File.write(f'New left force: {Fl:.04f}\n')
+                Ctl = Fl * self.rpw
+                Tl = Tfl - Ctl
+                
+                if(Debug):
+                    File.write(f'Final torque on slipping wheels vs OG torque: {Tl:.04f}, {Tfl:.04f}\n')
+
+                Aa = Tl * self.mrpm * DT / (self.mi * m.pi * 20)
+                self.rpm = (self.rpm[1] + Aa, self.rpm[0])
+                
+                Fl = 0 # might be a problem in the future 
+            else:
+                self.left_slip = False
+                if(Debug):
+                    File.write('Filler\nFiller\nFiller\n') 
         else:
-            left_slip = False
+            self.left_slip = False
+            if(Debug):
+                File.write('Filler\nFiller\nFiller\n')
             # self.left_speed = self.left_speed + Fl * DT / self.M
             # self.rpm = (60 * self.left_speed / (m.pi * self.rpw), self.rpm[1])
 
 
         Im = (Fl * DT, Fr * DT)
+        
+        if(Debug):
+            File.write(f'Linear Impluse magnitude (l, r): ({Im[0]:.04f}, {Im[1]:.04f})\n')
+            
         Mlm = (Im[0] + Im[1]) / self.M
         Ml = (m.sin(self.angle) * Mlm, m.cos(self.angle) * Mlm)
 
+        if(Debug):
+            File.write(f'Total linear acceleration from motors: ({Ml[0]:.04f}, {Ml[1]:.04f})\n')
+
         # print(Im[0], Im[1])
         Mam = self.wbo2 * (Im[1] - Im[0]) / self.fmi
-        Ma = Mam
+        Ma = -Mam
+        
+        if(Debug):
+            File.write(f'Total angular acceleration in rps: {Ma:.04f}\n')
+
 
         Ap = (m.sin(self.angle), m.cos(self.angle))
 
         Ap90 = (Ap[1], -Ap[0])
 
         for i in self.wheels:
-            ls = util.dot(self.speed, Ap90)
-            If = -util.sign(ls) * min(abs(ls), 9.81 * (i[0] * self.friction[0] + (1 - i[0]) * self.friction[1]) * DT * self.M / (2 * self.wps))
-            Ifp = (If * Ap90[0], If * Ap90[1])
-            Ml = (Ml[0] + Ifp[0] / self.M, Ml[1] + Ifp[1] / self.M)
+            # amplitude of the angular speed vector at the location of the left wheel
+            las = self.av * util.len((self.wbo2, i[1]))
 
+            # direction of the angular speed vector at the location of the left wheel
+            On = util.norm((-self.wbo2, i[1]))
+
+            # the angular speed vector at the location of the left wheel
+            lav = (las * On[0], las * On[1])
+
+            # incorperating the motion of the wheel decreasing the speed relative to the gound
+            lav = (lav[0], lav[1] - self.rpw * m.pi * self.rpm[0] / 30)
+
+            # speed vector of the left wheel including linear motion
+            flvv = (lav[0] * Ap90[0] + lav[1] * Ap[0] + self.speed[0], lav[0] * Ap90[1] + lav[1] * Ap[0] + self.speed[1])
+
+            # components relative to the robot of the speed vector
+            lvl = util.dot(flvv, Ap90)
+            lvf = util.dot(flvv, Ap)
+
+            # conversions to friction force (non negative yet)
+            lffl = min(lvl, 0.65 * 9.81 * self.friction[1 - i[0]] * DT * self.M / (2 * self.wps))
+            lfff = min(lvf, 0.65 * 9.81 * self.friction[0] * DT * self.M / (2 * self.wps))
+            lff = (lffl * Ap90[0] + lfff * Ap[0], lffl * Ap90[1] + lfff * Ap[1])
+
+            # impulse vector 
+            li = (lff[0] * DT, lff[1] * DT)
+
+            # convert to a change in linear speed and add the negative to linear speed change vector
+            Ml = (Ml[0] - li[0] / self.M, Ml[1] - li[1] / self.M)
+
+            # location vector of the left wheel relative to the robot
+            r = (-self.wbo2 * Ap90[0] + i[1] * Ap[0], -self.wbo2 * Ap90[1] + i[1] * Ap[1])
+
+            # adding positive friction vector (wrong way) because of different angle tracking in robotics
+            Ma += (r[0] * li[1] - r[1] * li[0]) / self.fmi
+
+            # RIGHT
+
+            # amplitude of the angular speed vector at the location of the right wheel
+            ras = self.av * util.len((self.wbo2, i[1]))
+
+            # direction of the angular speed vector at the location of the right wheel
+            On = util.norm((self.wbo2, i[1]))
+
+            # the angular speed vector at the location of the right wheel
+            rav = (ras * On[0], ras * On[1])
+
+            # incorperating the motion of the wheel decreasing the speed relative to the gound
+            rav = (rav[0], rav[1] - self.rpw * m.pi * self.rpm[1] / 30)
+
+            # speed vector of the reft wheel including linear motion
+            frvv = (rav[0] * Ap90[0] + rav[1] * Ap[0] + self.speed[0], rav[0] * Ap90[1] + rav[1] * Ap[0] + self.speed[1])
+
+            # components relative to the robot of the speed vector
+            rvl = util.dot(frvv, Ap90)
+            rvf = util.dot(frvv, Ap)
+
+            # conversions to friction force (non negative yet)
+            rffl = min(rvl, 0.65 * 9.81 * self.friction[1 - i[0]] * DT * self.M / (2 * self.wps))
+            rfff = min(rvf, 0.65 * 9.81 * self.friction[0] * DT * self.M / (2 * self.wps))
+            rff = (rffl * Ap90[0] + rfff * Ap[0], rffl * Ap90[1] + rfff * Ap[1])
+
+            # impulse vector 
+            ri = (rff[0] * DT, rff[1] * DT)
+
+            # convert to a change in linear speed and add the negative to linear speed change vector
+            Ml = (Ml[0] - ri[0] / self.M, Ml[1] - ri[1] / self.M)
+
+            # location vector of the right wheel relative to the robot
             r = (self.wbo2 * Ap90[0] + i[1] * Ap[0], self.wbo2 * Ap90[1] + i[1] * Ap[1])
-            Ma += (r[0] * Ifp[1] - r[1] * Ifp[0]) / self.fmi
+
+            # adding positive friction vector (wrong way) because of different angle tracking in robotics
+            Ma += (r[0] * ri[1] - r[1] * ri[0]) / self.fmi
 
         self.speed = (self.speed[0] + Ml[0], self.speed[1] + Ml[1])
         self.av += Ma
@@ -142,7 +318,7 @@ class dt:
         self.position = (self.position[0] + self.speed[0] * DT, self.position[1] + self.speed[1] * DT)
         self.angle += self.av * DT
 
-        if(not left_slip):
+        if(not self.left_slip):
 
             da = self.angle - a
 
@@ -182,7 +358,7 @@ class dt:
 
                 # print(f'rpm: {self.rpm[0]}')
 
-        if(not right_slip):
+        if(not self.right_slip):
 
             da = self.angle - a
             if(da == 0):

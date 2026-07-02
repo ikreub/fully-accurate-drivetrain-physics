@@ -10,7 +10,7 @@ screen = pygame.display.set_mode((util.WIDTH, util.HEIGHT))
 clock = pygame.time.Clock()
 running = True
 
-robot = dt.dt(450, 2.5, 10.5, 6, 13.5, 15, 2.75, [(0, 2.5), (0, 7.5), (0, 12.5)], 0.07, screen)
+robot = dt.dt(450, 2.5, 10.5, 5, 13.5, 15, 2.75, [(0, 2.5), (1, 7.5), (0, 12.5)], 0.07, screen)
 
 while running:
     # pygame.QUIT event means the user clicked X to close your window
