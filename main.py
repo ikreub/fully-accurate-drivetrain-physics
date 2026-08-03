@@ -32,7 +32,7 @@ while running:
 
     dt.Debug = True
     for i in range(50):
-        robot.Apply_voltages(1, 0)
+        robot.Apply_voltages(11, -10)
 
     Filel.write(f',({j}, {robot.rpm[0]:.04f})')
     Filer.write(f',({j}, {robot.rpm[1]:.04f})')

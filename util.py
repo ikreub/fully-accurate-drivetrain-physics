@@ -34,3 +34,6 @@ def len(p: tuple[float, float]) -> float:
 def norm(p: tuple[float, float]) -> tuple[float, float]:
     l = len(p)
     return (p[0] / l, p[1] / l)
+
+def clamp(value: float, Min: float, Max: float):
+    return min(max(value, Min), Max)
