@@ -16,7 +16,7 @@ screen = pygame.display.set_mode((util.WIDTH, util.HEIGHT))
 clock = pygame.time.Clock()
 running = True
 
-robot = dt.dt(450, 2.5, 10.5, 6, 13.5, 15, 2.75, [(0, 2.5), (0, 7.5), (0, 12.5)], 0.07, screen)
+robot = dt.dt(450, 2.5, 10.5, 6, 2.75, [(0, 2.5), (0, 7.5), (0, 12.5)], 0.05, 0.07, 13.5, 15, screen)
 
 j = 0
 
